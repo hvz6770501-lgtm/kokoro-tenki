@@ -71,7 +71,7 @@
   }
 
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
+  html, body { margin: 0; padding: 0; overflow-anchor: none; }
   html { font-size: 17px; }
   body {
     background: linear-gradient(160deg, var(--sky) 0%, var(--sky-2) 100%);
@@ -676,8 +676,11 @@
   function showScreen(el) {
     [elIntro, elQuestion, elResult].forEach(function (s) { s.classList.remove("active"); });
     el.classList.add("active");
-    window.scrollTo(0, 0);
     el.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    requestAnimationFrame(function () {
+      window.scrollTo(0, 0);
+    });
   }
 
   function renderQuestion() {
