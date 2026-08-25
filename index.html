@@ -1,0 +1,951 @@
+<title>心の天気予報</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #eef3f8;
+    --sky-2: #e4ecf5;
+    --ink: #1c2333;
+    --ink-soft: #454e63;
+    --ink-faint: #6b7690;
+    --card: #fdfeff;
+    --card-border: rgba(28,35,51,0.09);
+    --gold: #d98f2b;
+    --gold-strong: #8c5713;
+    --gold-soft: rgba(217,143,43,0.14);
+    --on-gold: #3a2308;
+    --clear: #3f9c82;
+    --cloud: #7c88a0;
+    --rain: #4e76a6;
+    --storm: #6e5c96;
+    --danger: #b54b4b;
+    --danger-soft: rgba(181,75,75,0.1);
+    --category-bg: rgba(78,118,166,0.1);
+    --category-text: #4e76a6;
+    --shadow: 0 30px 60px -25px rgba(28,35,51,0.28);
+    --radius-card: 26px;
+    --radius-el: 14px;
+    --font-display: 'Shippori Mincho', 'Hiragino Mincho ProN', serif;
+    --font-body: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --sky: #11141f;
+      --sky-2: #171b2b;
+      --ink: #edeff5;
+      --ink-soft: #b7bdd2;
+      --ink-faint: #8792ad;
+      --card: #191f33;
+      --card-border: rgba(255,255,255,0.08);
+      --gold: #e8a33d;
+      --gold-strong: #f2b563;
+      --gold-soft: rgba(232,163,61,0.16);
+      --clear: #57b79b;
+      --cloud: #8d97b3;
+      --rain: #6e93c4;
+      --storm: #8977be;
+      --danger: #d97676;
+      --danger-soft: rgba(217,118,118,0.14);
+      --category-bg: rgba(110,147,196,0.2);
+      --category-text: #9db8dd;
+      --shadow: 0 30px 70px -25px rgba(0,0,0,0.55);
+    }
+  }
+  :root[data-theme="dark"] {
+    --sky: #11141f;
+    --sky-2: #171b2b;
+    --ink: #edeff5;
+    --ink-soft: #a6adc2;
+    --ink-faint: #6d7690;
+    --card: #191f33;
+    --card-border: rgba(255,255,255,0.08);
+    --gold: #e8a33d;
+    --gold-strong: #f2b563;
+    --gold-soft: rgba(232,163,61,0.16);
+    --clear: #57b79b;
+    --cloud: #8d97b3;
+    --rain: #6e93c4;
+    --storm: #8977be;
+    --danger: #d97676;
+    --danger-soft: rgba(217,118,118,0.14);
+    --shadow: 0 30px 70px -25px rgba(0,0,0,0.55);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  html { font-size: 17px; }
+  body {
+    background: linear-gradient(160deg, var(--sky) 0%, var(--sky-2) 100%);
+    color: var(--ink);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 18px;
+    line-height: 1.7;
+  }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 620px;
+  }
+
+  .ambient {
+    position: absolute;
+    inset: -60px;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: 40px;
+  }
+  .ambient span {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(50px);
+    opacity: 0.35;
+  }
+  .ambient span:nth-child(1) { width: 260px; height: 260px; background: var(--gold); top: -80px; left: -60px; animation: drift1 26s ease-in-out infinite; }
+  .ambient span:nth-child(2) { width: 220px; height: 220px; background: var(--rain); bottom: -70px; right: -50px; animation: drift2 30s ease-in-out infinite; }
+  @keyframes drift1 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(30px, 20px); } }
+  @keyframes drift2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-25px, -15px); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ambient span { animation: none !important; }
+  }
+
+  .card {
+    position: relative;
+    z-index: 1;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    padding: 44px 40px 38px;
+    overflow: hidden;
+  }
+  @media (max-width: 520px) {
+    .card { padding: 32px 22px 28px; }
+  }
+
+  .screen { display: none; }
+  .screen:focus { outline: none; }
+  .screen.active { display: block; animation: rise 0.5s ease; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .screen.active { animation: none; }
+  }
+
+  .eyebrow {
+    font-size: 0.85rem;
+    letter-spacing: 0.14em;
+    color: var(--gold-strong);
+    font-weight: 700;
+    margin: 0 0 14px;
+  }
+
+  h1.headline {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2rem, 5.6vw, 2.8rem);
+    line-height: 1.35;
+    margin: 0 0 18px;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+
+  p.lede {
+    color: var(--ink-soft);
+    font-size: 1.08rem;
+    margin: 0 0 26px;
+    max-width: 46ch;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin: 0 0 30px;
+    font-size: 0.94rem;
+    color: var(--ink-soft);
+  }
+  .meta-row span { display: flex; align-items: center; gap: 6px; }
+  .meta-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ink-faint); }
+
+  .btn {
+    appearance: none;
+    border: none;
+    font-family: var(--font-body);
+    cursor: pointer;
+    border-radius: var(--radius-el);
+    font-weight: 700;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  .btn-primary {
+    background: var(--gold);
+    color: var(--on-gold);
+    font-size: 1.02rem;
+    padding: 15px 30px;
+    box-shadow: 0 14px 30px -14px rgba(217,143,43,0.6);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 18px 34px -14px rgba(217,143,43,0.7); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 0.96rem;
+    padding: 8px 4px;
+    font-weight: 700;
+  }
+  .btn-ghost:hover { color: var(--ink); }
+
+  .privacy-note {
+    margin-top: 22px;
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+    border-top: 1px solid var(--card-border);
+    padding-top: 18px;
+  }
+
+  /* progress */
+  .progress-wrap { margin-bottom: 28px; }
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .progress-track {
+    height: 6px;
+    background: var(--gold-soft);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 999px;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .step-count {
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .q-category {
+    display: inline-block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--category-text);
+    background: var(--category-bg);
+    padding: 6px 13px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+
+  h2.q-text {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.4rem, 4.6vw, 1.78rem);
+    line-height: 1.55;
+    margin: 0 0 30px;
+    text-wrap: balance;
+    color: var(--ink);
+  }
+
+  .answers {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .answer-btn {
+    text-align: left;
+    background: transparent;
+    border: 1.5px solid var(--card-border);
+    border-radius: var(--radius-el);
+    padding: 15px 18px;
+    font-size: 1.04rem;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-family: var(--font-body);
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+  }
+  .answer-btn:hover { border-color: var(--gold); background: var(--gold-soft); }
+  .answer-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .answer-btn.selected { border-color: var(--gold); background: var(--gold-soft); }
+  .answer-btn .mark {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid var(--ink-faint);
+    flex-shrink: 0;
+    margin-left: 12px;
+    position: relative;
+  }
+  .answer-btn.selected .mark { border-color: var(--gold); }
+  .answer-btn.selected .mark::after {
+    content: "";
+    position: absolute; inset: 3px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+
+  .nav-row { display: flex; justify-content: space-between; align-items: center; }
+
+  /* result */
+  .result-sky {
+    position: absolute;
+    top: -44px; left: -40px; right: -40px;
+    height: 210px;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .result-sky .b1, .result-sky .b2 {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(38px);
+    opacity: 0.55;
+  }
+  [data-tier="clear"] .result-sky { background: linear-gradient(180deg, rgba(63,156,130,0.22), transparent); }
+  [data-tier="clear"] .b1 { background: var(--clear); width: 220px; height: 220px; top: -60px; left: 10px; }
+  [data-tier="clear"] .b2 { background: var(--gold); width: 160px; height: 160px; top: -30px; right: 20px; }
+
+  [data-tier="cloudy"] .result-sky { background: linear-gradient(180deg, rgba(124,136,160,0.24), transparent); }
+  [data-tier="cloudy"] .b1 { background: var(--cloud); width: 240px; height: 150px; border-radius: 50%; top: -40px; left: -20px; }
+  [data-tier="cloudy"] .b2 { background: var(--cloud); width: 200px; height: 130px; border-radius: 50%; top: 0px; right: -10px; opacity: 0.4; }
+
+  [data-tier="rain"] .result-sky { background: linear-gradient(180deg, rgba(78,118,166,0.28), transparent); }
+  [data-tier="rain"] .b1 { background: var(--rain); width: 260px; height: 170px; top: -50px; left: -30px; }
+  [data-tier="rain"] .b2 { background: var(--rain); width: 180px; height: 120px; top: -10px; right: -20px; opacity: 0.45; }
+
+  [data-tier="storm"] .result-sky { background: linear-gradient(180deg, rgba(110,92,150,0.32), transparent); }
+  [data-tier="storm"] .b1 { background: var(--storm); width: 280px; height: 200px; top: -60px; left: -20px; }
+  [data-tier="storm"] .b2 { background: var(--ink); width: 200px; height: 140px; top: -10px; right: -30px; opacity: 0.25; }
+
+  .result-head { position: relative; z-index: 1; margin-bottom: 8px; }
+  .tier-label {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.4rem, 9vw, 3.4rem);
+    margin: 0;
+    line-height: 1;
+  }
+  [data-tier="clear"] .tier-label { color: var(--clear); }
+  [data-tier="cloudy"] .tier-label { color: var(--cloud); }
+  [data-tier="rain"] .tier-label { color: var(--rain); }
+  [data-tier="storm"] .tier-label { color: var(--storm); }
+
+  .tier-lede { color: var(--ink-soft); font-size: 1.08rem; font-weight: 700; margin: 10px 0 4px; position: relative; z-index: 1; }
+  .tier-body { color: var(--ink-soft); font-size: 1.02rem; margin: 0 0 28px; position: relative; z-index: 1; }
+
+  .spectrum { margin-bottom: 30px; }
+  .spectrum-track {
+    display: flex;
+    height: 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 8px;
+  }
+  .spectrum-track > div { flex: 1; }
+  .spectrum-track .seg-clear { background: var(--clear); }
+  .spectrum-track .seg-cloudy { background: var(--cloud); }
+  .spectrum-track .seg-rain { background: var(--rain); }
+  .spectrum-track .seg-storm { background: var(--storm); }
+  .spectrum-marker {
+    position: absolute;
+    top: -5px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 3px solid var(--ink);
+    transform: translateX(-50%);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+  }
+  .spectrum-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+
+  .section-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    margin: 0 0 12px;
+  }
+
+  .radar-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 4px 0 14px;
+  }
+  .radar-wrap svg { width: 100%; max-width: 320px; height: auto; overflow: visible; }
+  .radar-grid { fill: none; stroke: var(--card-border); stroke-width: 1; }
+  .radar-spoke { stroke: var(--card-border); stroke-width: 1; }
+  .radar-fill { fill: var(--gold); fill-opacity: 0.16; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; }
+  .radar-dot { fill: var(--card); stroke: var(--ink-soft); stroke-width: 2; }
+  .radar-dot.is-top { fill: var(--gold); stroke: var(--card); stroke-width: 2; }
+  .radar-label {
+    font-family: var(--font-body);
+    font-size: 13px;
+    fill: var(--ink-soft);
+    font-weight: 700;
+  }
+  .radar-label.is-top { fill: var(--gold-strong); font-weight: 900; }
+  .radar-value { font-family: var(--font-body); font-size: 12px; fill: var(--gold-strong); font-weight: 700; }
+  .radar-scale-label {
+    font-family: var(--font-body);
+    font-size: 10px;
+    fill: var(--ink-faint);
+    font-weight: 600;
+  }
+
+  .radar-table {
+    font-size: 0.86rem;
+    color: var(--ink-soft);
+    text-align: left;
+    line-height: 1.8;
+    margin: 0 0 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .radar-table .row { display: flex; justify-content: space-between; gap: 12px; }
+  .radar-table .is-top { color: var(--gold-strong); font-weight: 700; }
+
+  .steps-list { list-style: none; margin: 0 0 30px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .steps-list li {
+    padding-left: 22px;
+    position: relative;
+    font-size: 1rem;
+    color: var(--ink);
+  }
+  .steps-list li::before {
+    content: "";
+    position: absolute; left: 0; top: 9px;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+  }
+
+  .alert-box {
+    background: var(--danger-soft);
+    border: 1px solid rgba(181,75,75,0.3);
+    border-radius: var(--radius-el);
+    padding: 20px 20px;
+    margin-bottom: 26px;
+    position: relative;
+    z-index: 1;
+  }
+  .alert-box h3 { margin: 0 0 8px; font-size: 1.08rem; color: var(--danger); font-family: var(--font-body); font-weight: 900; }
+  .alert-box p { margin: 0 0 12px; font-size: 0.98rem; color: var(--ink); }
+  .alert-box ul { margin: 0; padding-left: 18px; font-size: 0.96rem; color: var(--ink); }
+  .alert-box li { margin-bottom: 4px; }
+
+  .resource-box {
+    background: rgba(78,118,166,0.08);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-el);
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+  .resource-box h3 { margin: 0 0 10px; font-size: 1rem; font-weight: 900; color: var(--ink); }
+  .resource-box ul { margin: 0 0 8px; padding-left: 18px; font-size: 0.94rem; color: var(--ink); }
+  .resource-box li { margin-bottom: 4px; }
+  .resource-box .fine { font-size: 0.82rem; color: var(--ink-soft); margin: 0; }
+
+  .disclaimer {
+    font-size: 0.86rem;
+    color: var(--ink-soft);
+    border-top: 1px solid var(--card-border);
+    padding-top: 18px;
+    margin-bottom: 22px;
+  }
+
+  .result-actions { display: flex; justify-content: center; }
+</style>
+
+<div class="stage">
+  <div class="ambient" aria-hidden="true"><span></span><span></span></div>
+
+  <main class="card" id="card">
+
+    <!-- INTRO -->
+    <section class="screen active" id="screen-intro" tabindex="-1">
+      <p class="eyebrow">セルフチェック</p>
+      <h1 class="headline">今日の心の天気は、<br>どんな様子ですか。</h1>
+      <p class="lede">15個の質問に答えると、今のあなたの心と体の状態を「天気」にたとえて振り返ります。所要時間は約3分です。</p>
+      <div class="meta-row">
+        <span><span class="meta-dot"></span>質問 15問・約3分</span>
+        <span><span class="meta-dot"></span>回答はこの端末内でのみ処理されます</span>
+      </div>
+      <button class="btn btn-primary" id="btn-start">はじめる</button>
+      <p class="privacy-note">※これは医療的な診断ではなく、自分の状態に気づくためのセルフチェックです。結果の解釈や休職の判断は、必ず医師・産業医など専門家にご相談ください。<br>※入力内容はどこにも送信されず、この画面を閉じると消えます。</p>
+    </section>
+
+    <!-- QUESTION -->
+    <section class="screen" id="screen-question" tabindex="-1">
+      <div class="progress-wrap">
+        <div class="progress-top">
+          <span class="step-count" id="step-count">質問 1 / 15</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+      <p class="q-category" id="q-category">身体のサイン</p>
+      <h2 class="q-text" id="q-text">&nbsp;</h2>
+      <div class="answers" id="answers" role="radiogroup" aria-label="回答を選択">
+        <button class="answer-btn" data-value="0" role="radio" aria-checked="false"><span>全くない</span><span class="mark"></span></button>
+        <button class="answer-btn" data-value="1" role="radio" aria-checked="false"><span>たまにある</span><span class="mark"></span></button>
+        <button class="answer-btn" data-value="2" role="radio" aria-checked="false"><span>よくある</span><span class="mark"></span></button>
+        <button class="answer-btn" data-value="3" role="radio" aria-checked="false"><span>ほとんどいつも</span><span class="mark"></span></button>
+      </div>
+      <div class="nav-row">
+        <button class="btn btn-ghost" id="btn-back">← 前の質問に戻る</button>
+        <span></span>
+      </div>
+    </section>
+
+    <!-- RESULT -->
+    <section class="screen" id="screen-result" tabindex="-1">
+      <div class="result-sky" aria-hidden="true"><div class="b1"></div><div class="b2"></div></div>
+
+      <div id="alert-slot"></div>
+
+      <div class="result-head">
+        <p class="eyebrow">診断結果</p>
+        <h2 class="tier-label" id="tier-label">くもり</h2>
+        <p class="tier-lede" id="tier-lede"></p>
+        <p class="tier-body" id="tier-body"></p>
+      </div>
+
+      <div class="spectrum">
+        <h3 class="section-title">全体の位置</h3>
+        <div class="spectrum-track">
+          <div class="seg-clear"></div><div class="seg-cloudy"></div><div class="seg-rain"></div><div class="seg-storm"></div>
+          <div class="spectrum-marker" id="spectrum-marker"></div>
+        </div>
+        <div class="spectrum-labels"><span>晴れ</span><span>くもり</span><span>雨</span><span>嵐</span></div>
+      </div>
+
+      <div id="cat-slot">
+        <h3 class="section-title">7つのサイン</h3>
+        <div class="radar-wrap" id="radar-wrap"></div>
+        <div class="radar-table" id="radar-table"></div>
+      </div>
+
+      <h3 class="section-title">次にできること</h3>
+      <ul class="steps-list" id="steps-list"></ul>
+
+      <div class="resource-box">
+        <h3>次に相談できる窓口</h3>
+        <ul>
+          <li>会社の産業医・保健師（相談窓口がある場合）</li>
+          <li>かかりつけ医、心療内科・精神科</li>
+          <li>会社のEAP（従業員支援プログラム）や人事の相談窓口</li>
+          <li>よりそいホットライン：0120-279-338（24時間・通話無料）</li>
+        </ul>
+        <p class="fine">※電話番号は変更される場合があります。最新情報は厚生労働省「まもろうよ こころ」でご確認ください。</p>
+      </div>
+
+      <p class="disclaimer">この結果は医療的な診断ではなく、自己チェックの目安です。つらい状態が続く場合や、判断に迷う場合は、必ず専門家にご相談ください。</p>
+
+      <div class="result-actions">
+        <button class="btn btn-ghost" id="btn-restart">もう一度チェックする</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  var CATEGORIES = {
+    body: "身体のサイン",
+    mood: "気分・感情",
+    cognitive: "認知・集中力",
+    guilt: "罪悪感・自己評価",
+    work: "職場での限界感",
+    future: "将来・経済の不安",
+    sleep: "睡眠",
+    redflag: "最後にひとつだけ"
+  };
+
+  var RADAR_LABELS = {
+    body: "身体", mood: "気分", cognitive: "認知",
+    guilt: "罪悪感", work: "職場", future: "将来", sleep: "睡眠"
+  };
+  var RADAR_ORDER = ["body", "mood", "cognitive", "guilt", "work", "future", "sleep"];
+
+  var QUESTIONS = [
+    { id: 1, cat: "body", text: "十分眠っても、疲れが取れない" },
+    { id: 2, cat: "body", text: "頭痛や胃痛、動悸など、原因のわからない不調が続いている" },
+    { id: 3, cat: "body", text: "朝、体が重くて起き上がるのがつらい" },
+    { id: 4, cat: "mood", text: "「まだいける」と「もう無理かもしれない」を、毎日行ったり来たりしている" },
+    { id: 5, cat: "mood", text: "些細なことでイライラしたり、涙が出たりする" },
+    { id: 6, cat: "mood", text: "以前は好きだったことに、何も感じなくなってきた" },
+    { id: 7, cat: "cognitive", text: "集中力が続かず、簡単なミスが増えた" },
+    { id: 8, cat: "cognitive", text: "ちょっとした決断にも、以前より時間がかかる" },
+    { id: 9, cat: "guilt", text: "「甘えているだけではないか」と、自分を責めてしまう" },
+    { id: 10, cat: "guilt", text: "休んだら周りに迷惑をかける、という罪悪感が強い" },
+    { id: 11, cat: "work", text: "「まだ頑張れているフリ」を続けるのに、限界を感じる" },
+    { id: 12, cat: "work", text: "不調が周囲にバレることに、強い緊張を感じる" },
+    { id: 13, cat: "future", text: "休んだ場合の収入やキャリアへの影響が、不安でしかたない" },
+    { id: 14, cat: "sleep", text: "寝つきが悪い、途中で何度も目が覚める、あるいは眠りすぎてしまう" },
+    { id: 15, cat: "redflag", text: "「消えてしまいたい」「いなくなった方がいいのでは」と考えることがある" }
+  ];
+
+  var ANSWER_LABELS = ["全くない", "たまにある", "よくある", "ほとんどいつも"];
+
+  var TIERS = [
+    {
+      key: "clear", label: "晴れ", max: 10,
+      lede: "今のところ、大きな崩れのサインは出ていないようです。",
+      body: "心と体のバランスは、比較的保たれています。ただし「晴れ」の日も油断せず、セルフケアを続けることが次の崩れを防ぐ一番の近道です。",
+      steps: [
+        "睡眠・食事・休息のリズムを、意識して保ちましょう",
+        "「頑張りすぎているかも」と感じたら、早めに立ち止まる習慣を",
+        "定期的に、このチェックで自分の状態を振り返ってみてください"
+      ]
+    },
+    {
+      key: "cloudy", label: "くもり", max: 21,
+      lede: "いくつかの注意サインが出ています。",
+      body: "まだ大きく崩れてはいませんが、心と体が「そろそろ休ませて」と、小さな声を上げ始めているのかもしれません。",
+      steps: [
+        "信頼できる人に、今の状態を話してみましょう",
+        "業務量やペースを見直せないか、周囲に相談してみてください",
+        "睡眠や休息の質を見直す、小さな工夫から始めてみましょう"
+      ]
+    },
+    {
+      key: "rain", label: "雨", max: 32,
+      lede: "心と体が、はっきりとサインを出しています。",
+      body: "「まだ大丈夫」と頑張り続けるより、一度立ち止まって専門家に相談することを考えてもいい時期かもしれません。",
+      steps: [
+        "産業医やかかりつけ医に、一度今の状態を話してみることをお勧めします",
+        "一人で抱え込まず、人事やEAPなど社内の相談窓口も検討してみてください",
+        "「頑張り続ける」以外にも選択肢があることを、心に留めておいてください"
+      ]
+    },
+    {
+      key: "storm", label: "嵐", max: 42,
+      lede: "心と体が、かなり強いサインを出しています。",
+      body: "これは「甘え」ではなく、休息が必要だという体からの重要な知らせです。できるだけ早く、専門家に今の状態を伝えてください。",
+      steps: [
+        "できるだけ早く、心療内科・精神科などの専門機関に相談することをお勧めします",
+        "可能であれば、まず休むことを最優先に考えてみてください",
+        "一人で判断せず、信頼できる人や産業医に、今の状態を伝えてください"
+      ]
+    }
+  ];
+
+  var scored = QUESTIONS.filter(function (q) { return q.cat !== "redflag"; });
+  var redflagQuestion = QUESTIONS.filter(function (q) { return q.cat === "redflag"; })[0];
+  var maxScore = scored.length * 3;
+
+  var CAT_MAX = {};
+  scored.forEach(function (q) { CAT_MAX[q.cat] = (CAT_MAX[q.cat] || 0) + 3; });
+
+  var state = { index: 0, answers: {} };
+  var pendingTimer = null;
+
+  var elIntro = document.getElementById("screen-intro");
+  var elQuestion = document.getElementById("screen-question");
+  var elResult = document.getElementById("screen-result");
+  var elStepCount = document.getElementById("step-count");
+  var elProgressFill = document.getElementById("progress-fill");
+  var elQCategory = document.getElementById("q-category");
+  var elQText = document.getElementById("q-text");
+  var elAnswers = document.getElementById("answers");
+  var elBack = document.getElementById("btn-back");
+
+  function showScreen(el) {
+    [elIntro, elQuestion, elResult].forEach(function (s) { s.classList.remove("active"); });
+    el.classList.add("active");
+    el.focus({ preventScroll: false });
+  }
+
+  function renderQuestion() {
+    var q = QUESTIONS[state.index];
+    elStepCount.textContent = "質問 " + (state.index + 1) + " / " + QUESTIONS.length;
+    elProgressFill.style.width = ((state.index) / QUESTIONS.length * 100) + "%";
+    elQCategory.textContent = CATEGORIES[q.cat];
+    elQText.textContent = q.text;
+    elBack.style.visibility = state.index === 0 ? "hidden" : "visible";
+    elBack.disabled = state.index === 0;
+
+    var current = state.answers[q.id];
+    Array.prototype.forEach.call(elAnswers.children, function (btn) {
+      var v = Number(btn.getAttribute("data-value"));
+      var isSelected = current === v;
+      btn.classList.toggle("selected", isSelected);
+      btn.setAttribute("aria-checked", isSelected ? "true" : "false");
+    });
+    showScreen(elQuestion);
+  }
+
+  function goNext() {
+    if (state.index < QUESTIONS.length - 1) {
+      state.index += 1;
+      renderQuestion();
+    } else {
+      renderResult();
+    }
+  }
+
+  elAnswers.addEventListener("click", function (e) {
+    if (pendingTimer) return;
+    var btn = e.target.closest(".answer-btn");
+    if (!btn) return;
+    var q = QUESTIONS[state.index];
+    state.answers[q.id] = Number(btn.getAttribute("data-value"));
+    Array.prototype.forEach.call(elAnswers.children, function (b) {
+      b.classList.remove("selected");
+      b.setAttribute("aria-checked", "false");
+    });
+    btn.classList.add("selected");
+    btn.setAttribute("aria-checked", "true");
+    pendingTimer = window.setTimeout(function () {
+      pendingTimer = null;
+      goNext();
+    }, 220);
+  });
+
+  elBack.addEventListener("click", function () {
+    if (pendingTimer) { window.clearTimeout(pendingTimer); pendingTimer = null; }
+    if (state.index > 0) {
+      state.index -= 1;
+      renderQuestion();
+    }
+  });
+
+  document.getElementById("btn-start").addEventListener("click", function () {
+    if (pendingTimer) { window.clearTimeout(pendingTimer); pendingTimer = null; }
+    state = { index: 0, answers: {} };
+    renderQuestion();
+  });
+
+  document.getElementById("btn-restart").addEventListener("click", function () {
+    if (pendingTimer) { window.clearTimeout(pendingTimer); pendingTimer = null; }
+    state = { index: 0, answers: {} };
+    showScreen(elIntro);
+  });
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS(SVG_NS, tag);
+    for (var k in attrs) { el.setAttribute(k, attrs[k]); }
+    return el;
+  }
+
+  function polarPoint(cx, cy, angleDeg, r) {
+    var rad = (angleDeg - 90) * (Math.PI / 180);
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  }
+
+  function renderRadar(allCats, topKeys) {
+    var wrap = document.getElementById("radar-wrap");
+    wrap.innerHTML = "";
+
+    var cx = 150, cy = 150, rMax = 86;
+    var n = RADAR_ORDER.length;
+    var angleStep = 360 / n;
+
+    var svg = svgEl("svg", { viewBox: "0 0 300 300", role: "img", "aria-label": "7つのサインのレーダーチャート" });
+
+    var title = svgEl("title", {});
+    title.textContent = allCats.map(function (c) {
+      return CATEGORIES[c.key] + " " + (c.ratio * 5).toFixed(1) + "/5";
+    }).join("、");
+    svg.appendChild(title);
+
+    var gridGroup = svgEl("g", {});
+    [0.2, 0.4, 0.6, 0.8, 1].forEach(function (frac, ringIdx) {
+      var pts = RADAR_ORDER.map(function (key, i) {
+        var p = polarPoint(cx, cy, i * angleStep, rMax * frac);
+        return p.x + "," + p.y;
+      }).join(" ");
+      gridGroup.appendChild(svgEl("polygon", { class: "radar-grid", points: pts }));
+
+      var scaleP = polarPoint(cx, cy, 0, rMax * frac);
+      var scaleLabel = svgEl("text", {
+        class: "radar-scale-label",
+        x: scaleP.x + 4, y: scaleP.y,
+        "text-anchor": "start",
+        "dominant-baseline": "middle"
+      });
+      scaleLabel.textContent = String(ringIdx + 1);
+      gridGroup.appendChild(scaleLabel);
+    });
+    var zeroLabel = svgEl("text", {
+      class: "radar-scale-label",
+      x: cx + 4, y: cy,
+      "text-anchor": "start",
+      "dominant-baseline": "middle"
+    });
+    zeroLabel.textContent = "0";
+    gridGroup.appendChild(zeroLabel);
+    RADAR_ORDER.forEach(function (key, i) {
+      var p = polarPoint(cx, cy, i * angleStep, rMax);
+      gridGroup.appendChild(svgEl("line", { class: "radar-spoke", x1: cx, y1: cy, x2: p.x, y2: p.y }));
+    });
+    svg.appendChild(gridGroup);
+
+    var byKey = {};
+    allCats.forEach(function (c) { byKey[c.key] = c; });
+
+    var dataPts = RADAR_ORDER.map(function (key, i) {
+      var ratio = byKey[key] ? byKey[key].ratio : 0;
+      var p = polarPoint(cx, cy, i * angleStep, rMax * Math.max(ratio, 0.04));
+      return p;
+    });
+    var dataPointsAttr = dataPts.map(function (p) { return p.x + "," + p.y; }).join(" ");
+    svg.appendChild(svgEl("polygon", { class: "radar-fill", points: dataPointsAttr }));
+
+    RADAR_ORDER.forEach(function (key, i) {
+      var isTop = topKeys.indexOf(key) !== -1;
+      var p = dataPts[i];
+      svg.appendChild(svgEl("circle", {
+        class: "radar-dot" + (isTop ? " is-top" : ""),
+        cx: p.x, cy: p.y, r: isTop ? 6 : 4
+      }));
+    });
+
+    RADAR_ORDER.forEach(function (key, i) {
+      var isTop = topKeys.indexOf(key) !== -1;
+      var angle = i * angleStep;
+      var labelP = polarPoint(cx, cy, angle, rMax + 30);
+      var anchor = "middle";
+      if (angle > 8 && angle < 172) { anchor = "start"; }
+      else if (angle > 188 && angle < 352) { anchor = "end"; }
+
+      var label = svgEl("text", {
+        class: "radar-label" + (isTop ? " is-top" : ""),
+        x: labelP.x, y: labelP.y,
+        "text-anchor": anchor,
+        "dominant-baseline": "middle"
+      });
+      label.textContent = RADAR_LABELS[key];
+      svg.appendChild(label);
+
+      if (isTop) {
+        var value = svgEl("text", {
+          class: "radar-value",
+          x: labelP.x, y: labelP.y + 15,
+          "text-anchor": anchor,
+          "dominant-baseline": "middle"
+        });
+        value.textContent = (byKey[key].ratio * 5).toFixed(1) + "/5";
+        svg.appendChild(value);
+      }
+    });
+
+    wrap.appendChild(svg);
+  }
+
+  function renderResult() {
+    var total = 0;
+    var catScores = { body: 0, mood: 0, cognitive: 0, guilt: 0, work: 0, future: 0, sleep: 0 };
+    scored.forEach(function (q) {
+      var v = state.answers[q.id] || 0;
+      total += v;
+      catScores[q.cat] += v;
+    });
+    var redFlag = (state.answers[redflagQuestion.id] || 0) >= 1;
+
+    var tier = TIERS.filter(function (t) { return total <= t.max; })[0] || TIERS[TIERS.length - 1];
+
+    elResult.setAttribute("data-tier", tier.key);
+    document.getElementById("tier-label").textContent = tier.label;
+    document.getElementById("tier-lede").textContent = tier.lede;
+    document.getElementById("tier-body").textContent = tier.body;
+
+    var pct = Math.min(100, Math.max(0, (total / maxScore) * 100));
+    document.getElementById("spectrum-marker").style.left = pct + "%";
+
+    var stepsEl = document.getElementById("steps-list");
+    stepsEl.innerHTML = "";
+    tier.steps.forEach(function (s) {
+      var li = document.createElement("li");
+      li.textContent = s;
+      stepsEl.appendChild(li);
+    });
+
+    var allCats = Object.keys(catScores).map(function (k) {
+      return { key: k, score: catScores[k], ratio: Math.max(0, Math.min(1, catScores[k] / CAT_MAX[k])) };
+    });
+    var topKeys = allCats
+      .filter(function (c) { return c.score > 0; })
+      .sort(function (a, b) { return b.ratio - a.ratio; })
+      .slice(0, 3)
+      .map(function (c) { return c.key; });
+
+    renderRadar(allCats, topKeys);
+
+    var tableEl = document.getElementById("radar-table");
+    tableEl.innerHTML = "";
+    allCats.forEach(function (c) {
+      var isTop = topKeys.indexOf(c.key) !== -1;
+      var row = document.createElement("span");
+      row.className = "row" + (isTop ? " is-top" : "");
+
+      var label = document.createElement("span");
+      label.textContent = CATEGORIES[c.key];
+      var value = document.createElement("span");
+      value.textContent = (c.ratio * 5).toFixed(1) + "/5";
+
+      row.appendChild(label);
+      row.appendChild(value);
+      tableEl.appendChild(row);
+    });
+
+    var alertSlot = document.getElementById("alert-slot");
+    alertSlot.innerHTML = "";
+    if (redFlag) {
+      var box = document.createElement("div");
+      box.className = "alert-box";
+      box.setAttribute("role", "alert");
+
+      var boxTitle = document.createElement("h3");
+      boxTitle.textContent = "ひとりで抱えないでください";
+      var boxLede = document.createElement("p");
+      boxLede.textContent = "つらい気持ちを抱えているようです。今すぐ、話せる窓口があります。";
+      var boxList = document.createElement("ul");
+      [
+        "よりそいホットライン：0120-279-338（24時間・通話無料）",
+        "いのちの電話：0570-064-556（日本いのちの電話連盟）",
+        "命に関わる危険がある場合は、119番へ連絡してください"
+      ].forEach(function (text) {
+        var li = document.createElement("li");
+        li.textContent = text;
+        boxList.appendChild(li);
+      });
+
+      box.appendChild(boxTitle);
+      box.appendChild(boxLede);
+      box.appendChild(boxList);
+      alertSlot.appendChild(box);
+    }
+
+    showScreen(elResult);
+  }
+})();
+</script>
