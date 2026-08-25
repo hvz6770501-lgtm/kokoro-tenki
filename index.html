@@ -1,7 +1,4 @@
 <title>心の天気予報</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
   :root {
     --sky: #eef3f8;
@@ -26,8 +23,8 @@
     --shadow: 0 30px 60px -25px rgba(28,35,51,0.28);
     --radius-card: 26px;
     --radius-el: 14px;
-    --font-display: 'Shippori Mincho', 'Hiragino Mincho ProN', serif;
-    --font-body: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+    --font-display: 'Meiryo UI', 'Meiryo', sans-serif;
+    --font-body: 'Meiryo UI', 'Meiryo', sans-serif;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -491,9 +488,9 @@
     <section class="screen active" id="screen-intro" tabindex="-1">
       <p class="eyebrow">セルフチェック</p>
       <h1 class="headline">今日の心の天気は、<br>どんな様子ですか。</h1>
-      <p class="lede">15個の質問に答えると、今のあなたの心と体の状態を「天気」にたとえて振り返ります。所要時間は約3分です。</p>
+      <p class="lede">15個の質問に答えると、今のあなたの心と体の状態を「天気」にたとえて振り返ります。所要時間は約1分です。</p>
       <div class="meta-row">
-        <span><span class="meta-dot"></span>質問 15問・約3分</span>
+        <span><span class="meta-dot"></span>質問 15問・約1分</span>
         <span><span class="meta-dot"></span>回答はこの端末内でのみ処理されます</span>
       </div>
       <button class="btn btn-primary" id="btn-start">はじめる</button>
@@ -679,7 +676,8 @@
   function showScreen(el) {
     [elIntro, elQuestion, elResult].forEach(function (s) { s.classList.remove("active"); });
     el.classList.add("active");
-    el.focus({ preventScroll: false });
+    window.scrollTo(0, 0);
+    el.focus({ preventScroll: true });
   }
 
   function renderQuestion() {
